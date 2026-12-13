@@ -73,3 +73,17 @@ func (h Handler) Resolve(c echo.Context) error {
 	c.Response().Header().Set("Cache-Control", "public, max-age=60")
 	return h.ok(c, map[string]any{"to_path": r.ToPath, "status_code": r.StatusCode})
 }
+
+// StorefrontAll: public map of every redirect (from → to, code), cached by the storefront middleware.
+func (h Handler) StorefrontAll(c echo.Context) error {
+	list, err := h.svc.All(c.Request().Context())
+	if err != nil {
+		return err
+	}
+	out := make([]map[string]any, 0, len(list))
+	for _, r := range list {
+		out = append(out, map[string]any{"from_path": r.FromPath, "to_path": r.ToPath, "status_code": r.StatusCode})
+	}
+	c.Response().Header().Set("Cache-Control", "public, max-age=60")
+	return h.ok(c, out)
+}

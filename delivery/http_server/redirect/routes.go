@@ -14,4 +14,5 @@ func (h Handler) SetRoutes(e *echo.Echo) {
 	g.GET("", h.All, backofficemiddleware.BackofficeAuth(h.authSvc, h.authCfg), backofficemiddleware.ACL(h.aclSvc, key.UpdateArticle))
 	g.DELETE("/:id", h.Delete, backofficemiddleware.BackofficeAuth(h.authSvc, h.authCfg), backofficemiddleware.ACL(h.aclSvc, key.UpdateArticle))
 	g.GET("/storefront/resolve", h.Resolve)
+	g.GET("/storefront/all", h.StorefrontAll)
 }
