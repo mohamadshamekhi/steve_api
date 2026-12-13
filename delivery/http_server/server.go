@@ -33,6 +33,7 @@ import (
 	producthandler "github.com/abolfazlnorzad/steve/delivery/http_server/product"
 	purchasehandler "github.com/abolfazlnorzad/steve/delivery/http_server/purchase"
 	ratinghandler "github.com/abolfazlnorzad/steve/delivery/http_server/rating"
+	redirecthandler "github.com/abolfazlnorzad/steve/delivery/http_server/redirect"
 	referralhandler "github.com/abolfazlnorzad/steve/delivery/http_server/referral"
 	repairhandler "github.com/abolfazlnorzad/steve/delivery/http_server/repair"
 	salesreturnhandler "github.com/abolfazlnorzad/steve/delivery/http_server/salesreturn"
@@ -84,6 +85,7 @@ type Server struct {
 	dashboardHandler      dashboardhandler.Handler
 	priceReviewHandler    pricereviewhandler.Handler
 	birthdayHandler       birthdayhandler.Handler
+	redirectHandler       redirecthandler.Handler
 }
 
 func New(cfg config.Config, backofficeAuthHandler backofficeauthhandler.Handler, brandHandler brandhandler.Handler, mediaHandler mediahandler.Handler, categoryHandler categoryhandler.Handler,
@@ -102,6 +104,7 @@ func New(cfg config.Config, backofficeAuthHandler backofficeauthhandler.Handler,
 	dashboardHandler dashboardhandler.Handler,
 	priceReviewHandler pricereviewhandler.Handler,
 	birthdayHandler birthdayhandler.Handler,
+	redirectHandler redirecthandler.Handler,
 ) Server {
 	return Server{
 		config:                cfg,
@@ -140,6 +143,7 @@ func New(cfg config.Config, backofficeAuthHandler backofficeauthhandler.Handler,
 		dashboardHandler:      dashboardHandler,
 		priceReviewHandler:    priceReviewHandler,
 		birthdayHandler:       birthdayHandler,
+		redirectHandler:       redirectHandler,
 	}
 }
 
@@ -236,6 +240,7 @@ func (s Server) Serve() {
 	s.orderDeliveryHandler.SetRoutes(s.Router)
 	s.priceReviewHandler.SetRoutes(s.Router)
 	s.birthdayHandler.SetRoutes(s.Router)
+	s.redirectHandler.SetRoutes(s.Router)
 	// Start server
 	address := fmt.Sprintf(":%d", s.config.HTTPServer.Port)
 	fmt.Printf("start echo server on %s\n", address)

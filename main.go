@@ -41,6 +41,7 @@ import (
 	producthandler "github.com/abolfazlnorzad/steve/delivery/http_server/product"
 	purchasehandler "github.com/abolfazlnorzad/steve/delivery/http_server/purchase"
 	ratinghandler "github.com/abolfazlnorzad/steve/delivery/http_server/rating"
+	redirecthandler "github.com/abolfazlnorzad/steve/delivery/http_server/redirect"
 	referralhandler "github.com/abolfazlnorzad/steve/delivery/http_server/referral"
 	repairhandler "github.com/abolfazlnorzad/steve/delivery/http_server/repair"
 	salesreturnhandler "github.com/abolfazlnorzad/steve/delivery/http_server/salesreturn"
@@ -78,6 +79,7 @@ import (
 	mongodbproduct "github.com/abolfazlnorzad/steve/repository/mongo/product"
 	mongodbpurchase "github.com/abolfazlnorzad/steve/repository/mongo/purchase"
 	mongodbrating "github.com/abolfazlnorzad/steve/repository/mongo/rating"
+	mongodbredirect "github.com/abolfazlnorzad/steve/repository/mongo/redirect"
 	mongodbreferral "github.com/abolfazlnorzad/steve/repository/mongo/referral"
 	mongodbrepair "github.com/abolfazlnorzad/steve/repository/mongo/repair"
 	mongodbsalesreturn "github.com/abolfazlnorzad/steve/repository/mongo/salesreturn"
@@ -119,6 +121,7 @@ import (
 	productservice "github.com/abolfazlnorzad/steve/service/product"
 	purchaseservice "github.com/abolfazlnorzad/steve/service/purchase"
 	ratingservice "github.com/abolfazlnorzad/steve/service/rating"
+	redirectservice "github.com/abolfazlnorzad/steve/service/redirect"
 	referralservice "github.com/abolfazlnorzad/steve/service/referral"
 	repairservice "github.com/abolfazlnorzad/steve/service/repair"
 	salesreturnservice "github.com/abolfazlnorzad/steve/service/salesreturn"
@@ -314,6 +317,7 @@ func main() {
 	bannerBackofficeSvc := settingservice.NewBannerBackofficeService(bannerRepo, mediaSvc)
 	bannerVld := settingvalidator.NewBannerValidator()
 	bannerHandler := bannerhandler.New(bannerBackofficeSvc, bannerVld, translator, authSvc, cfg.Auth, aclSvc)
+	redirectHandler := redirecthandler.New(redirectservice.New(mongodbredirect.New(mongoRepo)), translator, authSvc, cfg.Auth, aclSvc)
 
 	priceReviewSettingRepo := mongodbpricereviewsetting.New(mongoRepo)
 	priceReviewBackofficeSvc := pricereviewservice.NewBackofficeService(priceReviewSettingRepo, productRepo)
@@ -392,7 +396,7 @@ func main() {
 	server := httpserver.New(cfg, backOfficeHandler, brandHandler, mediaHandler, categoryHandler, articleHandler, attrHandler,
 		attrDefHandler, productHandler, backofficeHandler, userHandler, commentHandler, discountHandler, cartHandler,
 		orderHandler, shippingHandler, reapirHandler, sellHandler, aclHandler, contactHandler, ratingHandler, bannerHandler, paymentHandler, searchHandler, partnerHandler, referralHandler,
-		supplierHandler, purchaseHandler, inventoryHandler, accountingHandler, salesReturnHandler, orderDeliveryHandler, dashboardHandler, priceReviewHandler, birthdayHandler)
+		supplierHandler, purchaseHandler, inventoryHandler, accountingHandler, salesReturnHandler, orderDeliveryHandler, dashboardHandler, priceReviewHandler, birthdayHandler, redirectHandler)
 
 	orderScheduler := orderscheduler.New(cfg.OrderScheduler, orderBackofficeSvc)
 	cartScheduler := cartscheduler.New(cfg.CartScheduler, cartBackofficeSvc)

@@ -366,5 +366,21 @@
   {
     "id": "article.invalid_inline_image",
     "translation": "An image embedded in the article body is corrupt and could not be uploaded."
+  },
+  {
+    "id": "redirect.invalid_path",
+    "translation": "The redirect source or target path is invalid."
+  },
+  {
+    "id": "redirect.same_path",
+    "translation": "The redirect source and target are the same."
+  },
+  {
+    "id": "redirect.loop",
+    "translation": "This redirect would create a loop."
+  },
+  {
+    "id": "redirect.exists",
+    "translation": "A redirect for this path already exists."
   }
 ]

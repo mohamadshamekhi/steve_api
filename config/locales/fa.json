@@ -665,5 +665,21 @@
   {
     "id": "article.invalid_inline_image",
     "translation": "یکی از تصاویر داخل متن مقاله خراب است و قابل آپلود نیست."
+  },
+  {
+    "id": "redirect.invalid_path",
+    "translation": "آدرس مبدأ یا مقصد ریدایرکت معتبر نیست."
+  },
+  {
+    "id": "redirect.same_path",
+    "translation": "آدرس مبدأ و مقصد ریدایرکت یکی است."
+  },
+  {
+    "id": "redirect.loop",
+    "translation": "این ریدایرکت یک حلقه می‌سازد."
+  },
+  {
+    "id": "redirect.exists",
+    "translation": "برای این آدرس قبلاً ریدایرکت ثبت شده است."
   }
 ]
