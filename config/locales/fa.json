@@ -279,6 +279,22 @@
     "translation": "این کد تخفیف برای کالاهای موجود در سبد خرید شما قابل استفاده نیست."
   },
   {
+    "id": "order.shipping_not_available",
+    "translation": "این روش ارسال برای آدرس یا سبد خرید شما در دسترس نیست. لطفاً روش دیگری انتخاب کنید."
+  },
+  {
+    "id": "shipping.free_cities_required",
+    "translation": "حداقل یک شهر برای ارسال رایگان انتخاب کنید."
+  },
+  {
+    "id": "shipping.free_all_and_post_pay",
+    "translation": "روشی که برای همه شهرها رایگان است نمی‌تواند پس‌کرایه هم باشد."
+  },
+  {
+    "id": "shipping.invalid_free_scope",
+    "translation": "محدوده ارسال رایگان نامعتبر است."
+  },
+  {
     "id": "order.cart_not_ready_for_checkout",
     "translation": "تغییراتی در سبد خرید شما ایجاد شده است. لطفاً موارد را بازبینی کرده و دوباره برای ثبت سفارش تلاش کنید."
   },

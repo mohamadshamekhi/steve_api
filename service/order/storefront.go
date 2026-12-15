@@ -126,10 +126,10 @@ func (s StoreFrontService) RegisterOrder(ctx context.Context, req orderparam.Reg
 		}
 	}
 	var cartItem []entity.CartItem
-	var isPostPayShipping bool
+	var isFreightCart bool
 	for _, item := range activeCartResp.Cart.Items {
 		if item.RequiresFreightShipping {
-			isPostPayShipping = true
+			isFreightCart = true
 		}
 		cartItem = append(cartItem, entity.CartItem{
 			ProductID:         item.ProductID,
@@ -164,6 +164,8 @@ func (s StoreFrontService) RegisterOrder(ctx context.Context, req orderparam.Reg
 		address  entity.Address
 		shipment entity.Shipping
 		shipCost uint
+
+		isPostPayShipping bool
 	)
 	if !isServiceOnly(summary.Items) {
 		add, aErr := s.userProvider.FindAddressByID(ctx, userparam.FindAddressByIDRequest{UserID: userID, AddressID: req.AddressID})
@@ -176,10 +178,14 @@ func (s StoreFrontService) RegisterOrder(ctx context.Context, req orderparam.Reg
 		}
 		address = add.Address
 		shipment = shipping.Shipping
-		shipCost = uint(shipping.Shipping.Cost)
-		if isPostPayShipping {
-			shipCost = 0
+		quote := shipment.Quote(address.Province, address.City, isFreightCart)
+		if !quote.IsAvailable {
+			return orderparam.RegisterOrderResponse{}, richerror.New(op).
+				WithKind(richerror.KindInvalid).
+				WithMessageKey("order.shipping_not_available")
 		}
+		shipCost = uint(quote.PayableCost)
+		isPostPayShipping = quote.Pricing == entity.ShippingPricingPostPay
 	}
 
 	newOrder := entity.Order{

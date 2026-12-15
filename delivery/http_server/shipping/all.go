@@ -55,7 +55,12 @@ func (h Handler) All(c echo.Context) error {
 func (h Handler) GetAllStorefront(c echo.Context) error {
 	const op = "shippinghandler.GetAllStorefront"
 
-	req := settingparam.GetActiveShippingRequest{}
+	freight, _ := strconv.ParseBool(c.QueryParam("freight"))
+	req := settingparam.GetActiveShippingRequest{
+		Province: c.QueryParam("province"),
+		City:     c.QueryParam("city"),
+		Freight:  freight,
+	}
 	resp, err := h.storefrontSvc.GetActiveShipping(c.Request().Context(), req)
 	if err != nil {
 		return err

@@ -2,6 +2,7 @@ package settingservice
 
 import (
 	"context"
+	"strings"
 
 	"github.com/abolfazlnorzad/steve/entity"
 	commonparam "github.com/abolfazlnorzad/steve/param/common"
@@ -26,6 +27,13 @@ func (s BackofficeShippingService) Create(ctx context.Context, req settingparam.
 		Description: req.Description,
 		Cost:        req.Cost,
 		IsActive:    req.IsActive,
+		IsFree:      req.IsFree,
+		FreeScope:   req.FreeScope,
+		FreeCities:  req.FreeCities,
+		IsPostPay:   req.IsPostPay,
+	}
+	if err := checkShippingPricing(op, &shipping); err != nil {
+		return settingparam.AddShippingResponse{}, err
 	}
 	shipping.BeforeCreate()
 	if err := s.repo.Create(ctx, shipping); err != nil {
@@ -52,6 +60,24 @@ func (s BackofficeShippingService) Update(ctx context.Context, req settingparam.
 	}
 	if req.IsActive != nil {
 		shipping.IsActive = *req.IsActive
+	}
+	if req.IsFree != nil {
+		shipping.IsFree = *req.IsFree
+	}
+	if req.FreeScope != nil {
+		shipping.FreeScope = *req.FreeScope
+	}
+	if req.FreeCities != nil {
+		shipping.FreeCities = *req.FreeCities
+	}
+	if req.IsPostPay != nil {
+		shipping.IsPostPay = *req.IsPostPay
+	}
+	// Only when the pricing is touched, so deactivating a method never fails.
+	if req.IsFree != nil || req.FreeScope != nil || req.FreeCities != nil || req.IsPostPay != nil {
+		if err = checkShippingPricing(op, &shipping); err != nil {
+			return settingparam.UpdateShippingResponse{}, err
+		}
 	}
 	if err = s.repo.Update(ctx, shipping); err != nil {
 		return settingparam.UpdateShippingResponse{}, richerror.New(op).WithWarpError(err)
@@ -84,4 +110,35 @@ func (s BackofficeShippingService) GetAll(ctx context.Context, req settingparam.
 		},
 		Shipping: shippings.Shipping,
 	}, nil
+}
+
+// checkShippingPricing validates the merged free/post-pay settings and drops
+// the parts that no longer apply.
+func checkShippingPricing(op string, sh *entity.Shipping) error {
+	invalid := func(key string) error {
+		return richerror.New(op).WithKind(richerror.KindInvalid).WithMessageKey(key)
+	}
+	if !sh.IsFree {
+		sh.FreeScope, sh.FreeCities = "", nil
+		return nil
+	}
+	switch sh.FreeScope {
+	case "", entity.ShippingFreeScopeAll:
+		if sh.IsPostPay {
+			return invalid("shipping.free_all_and_post_pay")
+		}
+		sh.FreeScope, sh.FreeCities = entity.ShippingFreeScopeAll, nil
+	case entity.ShippingFreeScopeCities:
+		if len(sh.FreeCities) == 0 {
+			return invalid("shipping.free_cities_required")
+		}
+		for _, c := range sh.FreeCities {
+			if strings.TrimSpace(c.City) == "" {
+				return invalid("shipping.free_cities_required")
+			}
+		}
+	default:
+		return invalid("shipping.invalid_free_scope")
+	}
+	return nil
 }

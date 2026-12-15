@@ -18,7 +18,7 @@ func NewStorefrontShippingService(r ShippingReader) StorefrontShippingService {
 	}
 }
 
-func (s StorefrontShippingService) GetActiveShipping(ctx context.Context, _ settingparam.GetActiveShippingRequest) (settingparam.GetActiveShippingResponse, error) {
+func (s StorefrontShippingService) GetActiveShipping(ctx context.Context, req settingparam.GetActiveShippingRequest) (settingparam.GetActiveShippingResponse, error) {
 	const op = "settingservice.GetActiveShipping"
 
 	t := true
@@ -30,5 +30,13 @@ func (s StorefrontShippingService) GetActiveShipping(ctx context.Context, _ sett
 		return settingparam.GetActiveShippingResponse{}, richerror.New(op).WithWarpError(err)
 	}
 
-	return settingparam.GetActiveShippingResponse{Shipping: resp.Shipping}, nil
+	methods := make([]settingparam.StorefrontShipping, 0, len(resp.Shipping))
+	for _, sh := range resp.Shipping {
+		methods = append(methods, settingparam.StorefrontShipping{
+			Shipping:      sh,
+			ShippingQuote: sh.Quote(req.Province, req.City, req.Freight),
+		})
+	}
+
+	return settingparam.GetActiveShippingResponse{Shipping: methods}, nil
 }

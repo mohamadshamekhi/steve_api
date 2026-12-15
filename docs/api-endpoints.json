@@ -849,9 +849,9 @@
       "method": "POST",
       "path": "/shipping/create",
       "auth": "backoffice+ACL:CreateBrand",
-      "in": "{name, description, cost, is_active}",
+      "in": "{name, description, cost, is_active, is_free?, free_scope?(all|cities), free_cities?[{province, city}], is_post_pay?}",
       "out": "{message}",
-      "desc": "ایجاد روش ارسال (cost=0 یعنی رایگان)"
+      "desc": "ایجاد روش ارسال. is_free + free_scope=all یعنی همه‌جا رایگان؛ free_scope=cities فقط برای free_cities رایگان و بقیه طبق is_post_pay/cost (اگر هیچ‌کدام نبود، برای آن شهر ارائه نمی‌شود). is_post_pay = پس‌کرایه"
     },
     {
       "method": "GET",
@@ -873,7 +873,7 @@
       "method": "PATCH",
       "path": "/shipping/:id",
       "auth": "backoffice+ACL:UpdateBrand",
-      "in": "{name?, description?, cost?, is_active?}",
+      "in": "{name?, description?, cost?, is_active?, is_free?, free_scope?(all|cities), free_cities?[{province, city}], is_post_pay?}",
       "out": "{message}",
       "desc": "ویرایش روش ارسال (بدون DELETE؛ غیرفعال با is_active=false)"
     },
@@ -881,9 +881,9 @@
       "method": "GET",
       "path": "/shipping/storefront",
       "auth": "public",
-      "in": "-",
-      "out": "{shipping[]}",
-      "desc": "لیست روش‌های ارسال فعال فروشگاه"
+      "in": "?province&city&freight(true اگر سبد کالای باربری دارد)",
+      "out": "{shipping[{...shipping, is_available, pricing(free|post_pay|paid), payable_cost}]}",
+      "desc": "روش‌های ارسال فعال همراه با قیمت محاسبه‌شده برای مقصد؛ روش‌های is_available=false نباید نمایش داده شوند"
     }
   ],
   "banner": [

@@ -20,12 +20,14 @@ type StoreFrontOrderInfo struct {
 	ShippingAmount  uint               `json:"shipping_amount"`
 	FinalAmount     uint               `json:"final_amount"`
 	Shipping        entity.Shipping    `json:"shipping,omitempty"`
-	Status          entity.OrderStatus `json:"status"`
-	TrackingCode    string             `json:"tracking_code,omitempty"`
-	ShippedAt       *time.Time         `json:"shipped_at,omitempty"`
-	Payments        []entity.Payment   `json:"payments"`
-	CreatedAt       time.Time          `json:"created_at"`
-	UpdatedAt       time.Time          `json:"updated_at"`
+	// IsPostPayShipping: the shipping fee is collected on delivery (پس کرایه).
+	IsPostPayShipping bool               `json:"is_post_pay_shipping,omitempty"`
+	Status            entity.OrderStatus `json:"status"`
+	TrackingCode      string             `json:"tracking_code,omitempty"`
+	ShippedAt         *time.Time         `json:"shipped_at,omitempty"`
+	Payments          []entity.Payment   `json:"payments"`
+	CreatedAt         time.Time          `json:"created_at"`
+	UpdatedAt         time.Time          `json:"updated_at"`
 }
 
 type GetUserOrderResponse struct {

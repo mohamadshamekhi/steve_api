@@ -2,11 +2,9 @@ package seeder
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/abolfazlnorzad/steve/entity"
-	"github.com/abolfazlnorzad/steve/pkg/richerror"
 	mongodbshipping "github.com/abolfazlnorzad/steve/repository/mongo/shipping"
 )
 
@@ -20,19 +18,25 @@ const FreightShippingName = "ارسال باربری"
 func SeedShipping(repo *mongodbshipping.DB) error {
 	ctx := context.Background()
 
-	_, err := repo.FindByName(ctx, FreightShippingName)
-	if err == nil {
-		return nil
+	if err := repo.BackfillPricing(ctx); err != nil {
+		return fmt.Errorf("failed to backfill shipping pricing: %w", err)
 	}
-	var rErr *richerror.RichError
-	if !errors.As(err, &rErr) || rErr.Kind() != richerror.KindNotFound {
+
+	// Matched by keyword, the same way Shipping.Quote recognises it: the admin may
+	// have renamed the method, and that must not create a second one.
+	exists, err := repo.ExistsWithNameContaining(ctx, entity.FreightKeyword)
+	if err != nil {
 		return fmt.Errorf("failed to look up freight shipping method: %w", err)
+	}
+	if exists {
+		return nil
 	}
 
 	sh := entity.Shipping{
 		Name:        FreightShippingName,
 		Description: "ارسال با باربری برای کالاهای بزرگ که نیاز به حمل باربری دارند",
 		Cost:        0,
+		IsPostPay:   true,
 		IsActive:    true,
 	}
 	sh.BeforeCreate()

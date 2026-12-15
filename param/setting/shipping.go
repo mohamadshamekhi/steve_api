@@ -10,6 +10,11 @@ type AddShippingRequest struct {
 	Description string `json:"description"`
 	Cost        uint64 `json:"cost"`
 	IsActive    bool   `json:"is_active"`
+
+	IsFree     bool                     `json:"is_free"`
+	FreeScope  entity.ShippingFreeScope `json:"free_scope"`
+	FreeCities []entity.ShippingCity    `json:"free_cities"`
+	IsPostPay  bool                     `json:"is_post_pay"`
 }
 
 type AddShippingResponse struct {
@@ -21,6 +26,11 @@ type UpdateShippingRequest struct {
 	Description *string `json:"description"`
 	Cost        *uint64 `json:"cost"`
 	IsActive    *bool   `json:"is_active"`
+
+	IsFree     *bool                     `json:"is_free"`
+	FreeScope  *entity.ShippingFreeScope `json:"free_scope"`
+	FreeCities *[]entity.ShippingCity    `json:"free_cities"`
+	IsPostPay  *bool                     `json:"is_post_pay"`
 }
 
 type UpdateShippingResponse struct {
@@ -48,9 +58,20 @@ type GetAllShippingResponse struct {
 	Shipping   []entity.Shipping              `json:"shipping" bson:"shipping"`
 }
 
+// GetActiveShippingRequest carries the destination the methods are priced for.
 type GetActiveShippingRequest struct {
+	Province string
+	City     string
+	// Freight: the cart holds an item that only ships via freight (باربری).
+	Freight bool
+}
+
+// StorefrontShipping is a method together with its price for the destination.
+type StorefrontShipping struct {
+	entity.Shipping
+	entity.ShippingQuote
 }
 
 type GetActiveShippingResponse struct {
-	Shipping []entity.Shipping `json:"shipping"`
+	Shipping []StorefrontShipping `json:"shipping"`
 }

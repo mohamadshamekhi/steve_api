@@ -51,8 +51,8 @@ type BackofficeOrderList struct {
 	// ManualDiscount is the whole-invoice discount given at the counter.
 	ManualDiscount uint            `json:"manual_discount"`
 	Shipping       entity.Shipping `json:"shipping,omitempty"`
-	// IsPostPayShipping: cart had a freight-only (باربری) item, so shipping
-	// fee is collected on delivery and ShippingAmount above is 0.
+	// IsPostPayShipping: the shipping fee is collected on delivery (پس کرایه)
+	// and ShippingAmount above is 0.
 	IsPostPayShipping bool               `json:"is_post_pay_shipping,omitempty"`
 	Payments          []entity.Payment   `json:"payments,omitempty"`
 	Status            entity.OrderStatus `json:"status"`

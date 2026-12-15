@@ -7,13 +7,20 @@ import (
 )
 
 type Shipping struct {
-	ID          string    `bson:"_id" json:"id"`
-	Name        string    `bson:"name" json:"name"`
-	Description string    `bson:"description" json:"description"`
-	Cost        uint64    `bson:"cost" json:"cost"`
-	IsActive    bool      `bson:"is_active" json:"is_active"`
-	CreatedAt   time.Time `bson:"created_at" json:"created_at"`
-	UpdatedAt   time.Time `bson:"updated_at" json:"updated_at"`
+	ID          string `bson:"_id" json:"id"`
+	Name        string `bson:"name" json:"name"`
+	Description string `bson:"description" json:"description"`
+	Cost        uint64 `bson:"cost" json:"cost"`
+	// IsFree makes the method free: everywhere, or only in FreeCities when
+	// FreeScope is "cities". Elsewhere IsPostPay / Cost apply; see Quote.
+	IsFree     bool              `bson:"is_free" json:"is_free"`
+	FreeScope  ShippingFreeScope `bson:"free_scope,omitempty" json:"free_scope,omitempty"`
+	FreeCities []ShippingCity    `bson:"free_cities,omitempty" json:"free_cities,omitempty"`
+	// IsPostPay means the customer pays the carrier on delivery (پس کرایه).
+	IsPostPay bool      `bson:"is_post_pay" json:"is_post_pay"`
+	IsActive  bool      `bson:"is_active" json:"is_active"`
+	CreatedAt time.Time `bson:"created_at" json:"created_at"`
+	UpdatedAt time.Time `bson:"updated_at" json:"updated_at"`
 }
 
 func (sh *Shipping) BeforeCreate() {

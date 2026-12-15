@@ -86,19 +86,20 @@ func (d DB) GetUserOrderWithDetails(ctx context.Context, userID string, p common
 	ordersInfo := make([]orderparam.StoreFrontOrderInfo, 0, len(dbOrders))
 	for _, o := range dbOrders {
 		ordersInfo = append(ordersInfo, orderparam.StoreFrontOrderInfo{
-			ID:              o.ID,
-			UserID:          o.UserID,
-			Items:           o.Items,
-			ShippingAddress: o.ShippingAddress,
-			SubtotalAmount:  o.SubtotalAmount,
-			ShippingAmount:  o.ShippingAmount,
-			FinalAmount:     o.FinalAmount,
-			Shipping:        o.Shipping,
-			Status:          o.Status,
-			TrackingCode:    o.TrackingCode,
-			ShippedAt:       o.ShippedAt,
-			CreatedAt:       o.CreatedAt,
-			UpdatedAt:       o.UpdatedAt,
+			ID:                o.ID,
+			UserID:            o.UserID,
+			Items:             o.Items,
+			ShippingAddress:   o.ShippingAddress,
+			SubtotalAmount:    o.SubtotalAmount,
+			ShippingAmount:    o.ShippingAmount,
+			FinalAmount:       o.FinalAmount,
+			Shipping:          o.Shipping,
+			IsPostPayShipping: o.IsPostPayShipping,
+			Status:            o.Status,
+			TrackingCode:      o.TrackingCode,
+			ShippedAt:         o.ShippedAt,
+			CreatedAt:         o.CreatedAt,
+			UpdatedAt:         o.UpdatedAt,
 		})
 	}
 
