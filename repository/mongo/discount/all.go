@@ -3,7 +3,9 @@ package mongodbdiscount
 import (
 	"context"
 	"fmt"
+	"github.com/abolfazlnorzad/steve/pkg/fuzzysearch"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/abolfazlnorzad/steve/entity"
@@ -22,6 +24,7 @@ func (d DB) All(ctx context.Context, f commonparam.FilterRequest, p commonparam.
 		"deleted_at": bson.M{"$exists": false},
 	}
 
+	searches := map[string]string{}
 	for _, filterItem := range f.Filter {
 		for key, value := range filterItem {
 
@@ -33,7 +36,7 @@ func (d DB) All(ctx context.Context, f commonparam.FilterRequest, p commonparam.
 
 			switch key {
 			case "code":
-				filter[key] = bson.M{"$regex": valueStr, "$options": "i"}
+				searches[key] = fmt.Sprintf("%v", valueStr)
 
 			case "is_active":
 				if boolValue, err := strconv.ParseBool(valueStr); err == nil {
@@ -56,6 +59,11 @@ func (d DB) All(ctx context.Context, f commonparam.FilterRequest, p commonparam.
 		}
 	}
 
+	for field, q := range searches {
+		if strings.TrimSpace(q) != "" {
+			fuzzysearch.AddAnd(filter, fuzzysearch.Condition(ctx, d.collection, bson.M{"deleted_at": bson.M{"$exists": false}}, q, field))
+		}
+	}
 	totalCount, err := d.collection.CountDocuments(ctx, filter)
 	if err != nil {
 		return discountservice.ListResult{}, richerror.New(op).WithWarpError(err).

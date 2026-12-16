@@ -2,6 +2,8 @@ package mongodbarticle
 
 import (
 	"context"
+	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -19,10 +21,11 @@ func (d DB) All(ctx context.Context, f commonparam.FilterRequest, p commonparam.
 	filter := bson.M{
 		"deleted_at": bson.M{"$exists": false},
 	}
+	titleQuery := ""
 	for _, f := range f.Filter {
 		for key, value := range f {
 			if key == "title" {
-				filter[key] = bson.M{"$regex": value, "$options": "i"}
+				titleQuery = strings.TrimSpace(fmt.Sprintf("%v", value))
 			} else {
 				filter[key] = value
 			}
@@ -34,6 +37,9 @@ func (d DB) All(ctx context.Context, f commonparam.FilterRequest, p commonparam.
 		sortValue = 1
 	}
 	delete(filter, "sort")
+	if titleQuery != "" {
+		return d.fuzzyList(ctx, filter, titleQuery, sortValue, p)
+	}
 	totalCount, err := d.collection.CountDocuments(ctx, filter)
 	if err != nil {
 		return articleservice.ListResult{}, richerror.New(op).WithWarpError(err).
@@ -83,12 +89,14 @@ func (d DB) GetSearchArticles(ctx context.Context, search commonparam.SearchRequ
 		},
 	}
 
+	q := ""
 	if search.Search != "" {
-		q := strings.TrimSpace(search.Search)
+		q = strings.TrimSpace(search.Search)
+		re := regexp.QuoteMeta(q)
 		andConditions = append(andConditions, bson.M{
 			"$or": bson.A{
-				bson.M{"title": bson.M{"$regex": q, "$options": "i"}},
-				bson.M{"slug": bson.M{"$regex": q, "$options": "i"}},
+				bson.M{"title": bson.M{"$regex": re, "$options": "i"}},
+				bson.M{"slug": bson.M{"$regex": re, "$options": "i"}},
 			},
 		})
 	}
@@ -114,6 +122,10 @@ func (d DB) GetSearchArticles(ctx context.Context, search commonparam.SearchRequ
 	var articles []entity.Article
 	if err := cursor.All(ctx, &articles); err != nil {
 		return articleservice.ListResult{}, richerror.New(op).WithWarpError(err)
+	}
+
+	if q != "" {
+		articles = d.fuzzyFill(ctx, q, andConditions[:len(andConditions)-1], articles)
 	}
 
 	return articleservice.ListResult{

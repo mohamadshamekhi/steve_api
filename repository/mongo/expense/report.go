@@ -19,7 +19,7 @@ func (d DB) Total(ctx context.Context, f accountingparam.ExpenseFilter) (uint64,
 	const op = "mongodbexpense.Total"
 
 	pipeline := []bson.M{
-		{"$match": buildFilter(f)},
+		{"$match": d.buildFilter(ctx, f)},
 		{"$group": bson.M{"_id": nil, "amount": bson.M{"$sum": "$amount"}}},
 	}
 
@@ -48,7 +48,7 @@ func (d DB) TotalByCategory(ctx context.Context, f accountingparam.ExpenseFilter
 	const op = "mongodbexpense.TotalByCategory"
 
 	pipeline := []bson.M{
-		{"$match": buildFilter(f)},
+		{"$match": d.buildFilter(ctx, f)},
 		{"$group": bson.M{
 			"_id":    "$category",
 			"amount": bson.M{"$sum": "$amount"},

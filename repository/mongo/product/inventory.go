@@ -2,7 +2,7 @@ package mongodbproduct
 
 import (
 	"context"
-	"regexp"
+	"github.com/abolfazlnorzad/steve/pkg/fuzzysearch"
 	"strings"
 	"time"
 
@@ -154,7 +154,7 @@ func (d DB) InventoryValue(ctx context.Context, req inventoryparam.InventoryValu
 
 	if q := strings.TrimSpace(req.Search); q != "" {
 		pipeline = append(pipeline, bson.M{"$match": bson.M{"$or": bson.A{
-			bson.M{"name": bson.M{"$regex": regexp.QuoteMeta(q), "$options": "i"}},
+			fuzzysearch.Condition(ctx, d.collection, bson.M{"deleted_at": bson.M{"$exists": false}}, q, "name", "en_title"),
 			bson.M{"_id": q},
 			bson.M{"variants.id": q},
 		}}})

@@ -3,6 +3,8 @@ package mongodbbrand
 import (
 	"context"
 	"fmt"
+	"github.com/abolfazlnorzad/steve/pkg/fuzzysearch"
+	"strings"
 
 	"github.com/abolfazlnorzad/steve/entity"
 	commonparam "github.com/abolfazlnorzad/steve/param/common"
@@ -18,6 +20,7 @@ func (d DB) All(ctx context.Context, f commonparam.FilterRequest, p commonparam.
 		"deleted_at": bson.M{"$exists": false},
 	}
 
+	searches := map[string]string{}
 	for _, item := range f.Filter {
 		for key, value := range item {
 
@@ -25,10 +28,7 @@ func (d DB) All(ctx context.Context, f commonparam.FilterRequest, p commonparam.
 
 			case "name":
 				if v, ok := value.(string); ok && v != "" {
-					filter["name"] = bson.M{
-						"$regex":   v,
-						"$options": "i",
-					}
+					searches["name"] = fmt.Sprintf("%v", v)
 				}
 
 			case "is_favorite":
@@ -44,6 +44,11 @@ func (d DB) All(ctx context.Context, f commonparam.FilterRequest, p commonparam.
 
 	fmt.Println("qqq", filter)
 
+	for field, q := range searches {
+		if strings.TrimSpace(q) != "" {
+			fuzzysearch.AddAnd(filter, fuzzysearch.Condition(ctx, d.collection, bson.M{"deleted_at": bson.M{"$exists": false}}, q, field))
+		}
+	}
 	totalCount, err := d.collection.CountDocuments(ctx, filter)
 	if err != nil {
 		return brandservice.ListResult{}, richerror.New(op).WithWarpError(err).

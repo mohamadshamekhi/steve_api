@@ -3,6 +3,7 @@ package mongodbproduct
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -84,7 +85,11 @@ func buildListFilter(f commonparam.FilterRequest) bson.M {
 
 func (d DB) All(ctx context.Context, f commonparam.FilterRequest, p commonparam.PaginationRequest) (productservice.ListResult, error) {
 	const op = "mongodbproduct.All"
+	f, nameQuery := splitNameQuery(f)
 	filter := buildListFilter(f)
+	if nameQuery != "" {
+		return d.fuzzyList(ctx, filter, nameQuery, p)
+	}
 
 	totalCount, err := d.collection.CountDocuments(ctx, filter)
 	if err != nil {
@@ -118,6 +123,7 @@ func (d DB) All(ctx context.Context, f commonparam.FilterRequest, p commonparam.
 
 func (d DB) AllForExport(ctx context.Context, f commonparam.FilterRequest) ([]entity.Product, error) {
 	const op = "mongodbproduct.AllForExport"
+	f, nameQuery := splitNameQuery(f)
 	filter := buildListFilter(f)
 	findOptions := options.Find().SetSort(bson.D{{Key: "created_at", Value: -1}})
 
@@ -132,6 +138,9 @@ func (d DB) AllForExport(ctx context.Context, f commonparam.FilterRequest) ([]en
 	if err := cursor.All(ctx, &products); err != nil {
 		return nil, richerror.New(op).WithWarpError(err).
 			WithMessageKey("global.something_wrong").WithKind(richerror.KindUnexpected)
+	}
+	if nameQuery != "" {
+		products = filterByName(products, nameQuery)
 	}
 	return products, nil
 }
@@ -377,13 +386,15 @@ func (d DB) GetSearchProduct(ctx context.Context, search commonparam.SearchReque
 		},
 	}
 
+	q := ""
 	if search.Search != "" {
-		q := strings.TrimSpace(search.Search)
+		q = strings.TrimSpace(search.Search)
+		re := regexp.QuoteMeta(q)
 		andConditions = append(andConditions, bson.M{
 			"$or": bson.A{
-				bson.M{"name": bson.M{"$regex": q, "$options": "i"}},
-				bson.M{"en_title": bson.M{"$regex": q, "$options": "i"}},
-				bson.M{"slug": bson.M{"$regex": q, "$options": "i"}},
+				bson.M{"name": bson.M{"$regex": re, "$options": "i"}},
+				bson.M{"en_title": bson.M{"$regex": re, "$options": "i"}},
+				bson.M{"slug": bson.M{"$regex": re, "$options": "i"}},
 			},
 		})
 	}
@@ -411,6 +422,10 @@ func (d DB) GetSearchProduct(ctx context.Context, search commonparam.SearchReque
 	var products []entity.Product
 	if err := cursor.All(ctx, &products); err != nil {
 		return productservice.ListResult{}, richerror.New(op).WithWarpError(err)
+	}
+
+	if q != "" {
+		products = d.fuzzyFill(ctx, q, andConditions[:len(andConditions)-1], products)
 	}
 
 	return productservice.ListResult{

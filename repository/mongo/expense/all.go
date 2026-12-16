@@ -6,6 +6,7 @@ import (
 	"github.com/abolfazlnorzad/steve/entity"
 	accountingparam "github.com/abolfazlnorzad/steve/param/accounting"
 	commonparam "github.com/abolfazlnorzad/steve/param/common"
+	"github.com/abolfazlnorzad/steve/pkg/fuzzysearch"
 	"github.com/abolfazlnorzad/steve/pkg/richerror"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -14,7 +15,15 @@ import (
 // buildFilter turns the API filter into a Mongo query. It is shared by the
 // list and the aggregations so a report can never disagree with the list it
 // was opened from.
-func buildFilter(f accountingparam.ExpenseFilter) bson.M {
+func (d DB) buildFilter(ctx context.Context, f accountingparam.ExpenseFilter) bson.M {
+	filter := buildBaseFilter(f)
+	if f.Search != "" {
+		fuzzysearch.AddAnd(filter, fuzzysearch.Condition(ctx, d.collection, bson.M{"deleted_at": bson.M{"$exists": false}}, f.Search, "title", "note"))
+	}
+	return filter
+}
+
+func buildBaseFilter(f accountingparam.ExpenseFilter) bson.M {
 	filter := bson.M{"deleted_at": bson.M{"$exists": false}}
 	if f.Category != "" {
 		filter["category"] = f.Category
@@ -24,12 +33,6 @@ func buildFilter(f accountingparam.ExpenseFilter) bson.M {
 	}
 	if f.IsPaid != nil {
 		filter["is_paid"] = *f.IsPaid
-	}
-	if f.Search != "" {
-		filter["$or"] = []bson.M{
-			{"title": bson.M{"$regex": f.Search, "$options": "i"}},
-			{"note": bson.M{"$regex": f.Search, "$options": "i"}},
-		}
 	}
 	if f.From != nil || f.To != nil {
 		spentAt := bson.M{}
@@ -47,7 +50,7 @@ func buildFilter(f accountingparam.ExpenseFilter) bson.M {
 func (d DB) All(ctx context.Context, f accountingparam.ExpenseFilter, p commonparam.PaginationRequest) ([]entity.Expense, int64, error) {
 	const op = "mongodbexpense.All"
 
-	filter := buildFilter(f)
+	filter := d.buildFilter(ctx, f)
 
 	total, err := d.collection.CountDocuments(ctx, filter)
 	if err != nil {
@@ -84,7 +87,7 @@ func (d DB) AllForExport(ctx context.Context, f accountingparam.ExpenseFilter) (
 		SetLimit(exportLimit).
 		SetSort(bson.D{{Key: "spent_at", Value: -1}})
 
-	cursor, err := d.collection.Find(ctx, buildFilter(f), findOptions)
+	cursor, err := d.collection.Find(ctx, d.buildFilter(ctx, f), findOptions)
 	if err != nil {
 		return nil, richerror.New(op).WithWarpError(err).
 			WithKind(richerror.KindUnexpected).WithMessageKey("global.something_wrong")

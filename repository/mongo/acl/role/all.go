@@ -2,6 +2,7 @@ package mongodbrole
 
 import (
 	"context"
+	"github.com/abolfazlnorzad/steve/pkg/fuzzysearch"
 
 	"github.com/abolfazlnorzad/steve/entity"
 	"github.com/abolfazlnorzad/steve/pkg/richerror"
@@ -16,7 +17,7 @@ func (d DB) GetAllRoles(ctx context.Context, search string) ([]entity.Role, erro
 	}
 
 	if search != "" {
-		filter["description"] = bson.M{"$regex": search, "$options": "i"}
+		fuzzysearch.AddAnd(filter, fuzzysearch.Condition(ctx, d.collection, bson.M{"deleted_at": bson.M{"$exists": false}}, search, "description"))
 	}
 
 	cursor, err := d.collection.Find(ctx, filter)

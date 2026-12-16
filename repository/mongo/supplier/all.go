@@ -5,6 +5,7 @@ import (
 
 	"github.com/abolfazlnorzad/steve/entity"
 	commonparam "github.com/abolfazlnorzad/steve/param/common"
+	"github.com/abolfazlnorzad/steve/pkg/fuzzysearch"
 	"github.com/abolfazlnorzad/steve/pkg/richerror"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -17,11 +18,7 @@ func (d DB) All(ctx context.Context, search string, isActive *bool, p commonpara
 
 	filter := bson.M{"deleted_at": bson.M{"$exists": false}}
 	if search != "" {
-		filter["$or"] = []bson.M{
-			{"name": bson.M{"$regex": search, "$options": "i"}},
-			{"shop_name": bson.M{"$regex": search, "$options": "i"}},
-			{"phone_number": bson.M{"$regex": search, "$options": "i"}},
-		}
+		fuzzysearch.AddAnd(filter, fuzzysearch.Condition(ctx, d.collection, bson.M{"deleted_at": bson.M{"$exists": false}}, search, "name", "shop_name", "phone_number"))
 	}
 	if isActive != nil {
 		filter["is_active"] = *isActive

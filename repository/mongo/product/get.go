@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/abolfazlnorzad/steve/entity"
 	productparam "github.com/abolfazlnorzad/steve/param/product"
 	"github.com/abolfazlnorzad/steve/pkg/errmsg"
+	"github.com/abolfazlnorzad/steve/pkg/fuzzy"
 	"github.com/abolfazlnorzad/steve/pkg/richerror"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -324,8 +326,9 @@ func (d DB) GetFilterMobileListWithMainInfo(ctx context.Context, name *string, b
 	const op = "productrepo.GetFilterMobileListWithMainInfo"
 	filter := bson.M{}
 
+	nameQuery := ""
 	if name != nil {
-		filter["name"] = bson.M{"$regex": *name, "$options": "i"}
+		nameQuery = strings.TrimSpace(*name)
 	}
 
 	if brandID != nil {
@@ -355,6 +358,17 @@ func (d DB) GetFilterMobileListWithMainInfo(ctx context.Context, name *string, b
 	var products []entity.Product
 	if err = cursor.All(ctx, &products); err != nil {
 		return nil, richerror.New(op).WithWarpError(err).WithKind(richerror.KindUnexpected).WithMessageKey("global.something_wrong")
+	}
+
+	if nameQuery != "" {
+		lq := strings.ToLower(nameQuery)
+		matched := products[:0]
+		for _, p := range products {
+			if strings.Contains(strings.ToLower(p.Name), lq) || fuzzy.Score(nameQuery, p.Name) >= fuzzyMinimumScore {
+				matched = append(matched, p)
+			}
+		}
+		products = matched
 	}
 
 	return products, nil

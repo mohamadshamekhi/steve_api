@@ -156,7 +156,7 @@ func (s StorefrontService) GetAllStorefrontArticles(ctx context.Context, req art
 	if err != nil {
 		return articleparam.AllStorefrontArticleResponse{}, richerror.New(op).WithWarpError(err)
 	}
-	var articlesInfo []articleparam.StorefrontArticle
+	articlesInfo := make([]articleparam.StorefrontArticle, 0, len(resp.Articles))
 
 	mediaIDs := make([]string, 0, len(resp.Articles))
 	mediaIDSet := make(map[string]struct{})
