@@ -4,6 +4,7 @@ import (
 	"github.com/abolfazlnorzad/steve/adapter/gateway"
 	"github.com/abolfazlnorzad/steve/adapter/mellipayamak"
 	redisadapter "github.com/abolfazlnorzad/steve/adapter/redis"
+	seoplatformadapter "github.com/abolfazlnorzad/steve/adapter/seoplatform"
 	liarastorage "github.com/abolfazlnorzad/steve/adapter/storage/liara"
 	"github.com/abolfazlnorzad/steve/adapter/telegrambot"
 	mongodb "github.com/abolfazlnorzad/steve/repository/mongo"
@@ -49,4 +50,5 @@ type Config struct {
 	OrderDelivery     orderdeliveryservice.Config `koanf:"order_delivery"`
 	Birthday          birthdayservice.Config      `koanf:"birthday"`
 	BirthdayScheduler birthdayscheduler.Config    `koanf:"birthday_scheduler"`
+	SeoPlatform       seoplatformadapter.Config   `koanf:"seo_platform"`
 }

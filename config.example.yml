@@ -116,3 +116,13 @@ birthday_scheduler:
 telegram_bot:
   admin_chat_id : 81390028
   developer_chat_id : 81390028
+# SEO platform (seo.stevemobile.com) connection. Off until the site is registered:
+# 1) in the platform, open the site's SDK connection and copy the one-time code;
+# 2) on the server: docker exec steve_app ./main seo-register <code>
+# 3) set enabled: true (or ST_SEO_PLATFORM__ENABLED=true) and restart.
+seo_platform:
+  enabled: false
+  platform_url: "https://seo.stevemobile.com"
+  site_url: "https://stevemobile.com"
+  public_base_url: "https://api.stevemobile.com"
+  storage_path: "/root/data/seo-platform.json" # keep on a persistent volume

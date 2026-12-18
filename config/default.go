@@ -3,6 +3,7 @@ package config
 import (
 	"time"
 
+	seoplatformadapter "github.com/abolfazlnorzad/steve/adapter/seoplatform"
 	birthdayscheduler "github.com/abolfazlnorzad/steve/scheduler/birthday"
 	adminnotifyservice "github.com/abolfazlnorzad/steve/service/adminnotify"
 	authservice "github.com/abolfazlnorzad/steve/service/auth"
@@ -70,6 +71,13 @@ func Default() Config {
 			AttemptWindow:   15 * time.Minute,
 			QRSize:          512,
 			InvoiceTokenTTL: 30 * time.Minute,
+		},
+		SeoPlatform: seoplatformadapter.Config{
+			Enabled:       false,
+			PlatformURL:   "https://seo.stevemobile.com",
+			SiteURL:       "https://stevemobile.com",
+			PublicBaseURL: "https://api.stevemobile.com",
+			StoragePath:   "/root/data/seo-platform.json",
 		},
 	}
 }

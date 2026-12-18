@@ -38,11 +38,15 @@ services:
       - ST_TELEGRAM_BOT__DEVELOPER_API_TOKEN_BOT=${ST_TELEGRAM_BOT__DEVELOPER_API_TOKEN_BOT}
       - ST_TELEGRAM_BOT__ADMIN_CHAT_ID=${ST_TELEGRAM_BOT__ADMIN_CHAT_ID}
       - ST_TELEGRAM_BOT__DEVELOPER_CHAT_ID=${ST_TELEGRAM_BOT__DEVELOPER_CHAT_ID}
+      # SEO platform connection (adapter/seoplatform); register first: docker exec steve_app ./main seo-register <code>
+      - ST_SEO_PLATFORM__ENABLED=${ST_SEO_PLATFORM__ENABLED:-false}
     volumes:
       # config.yml is NOT baked into the image (it holds real secrets and is
       # gitignored). It must exist next to this compose file on the server -
       # see deploy.sh / README for how it gets there on first deploy.
       - ./config.yml:/root/config.yml:ro
+      # SEO platform registration (site id, key id, platform public key; no secret)
+      - seo_platform_data:/root/data
     networks:
       - steve_network
 
@@ -83,4 +87,6 @@ volumes:
   mongo_data:
     driver: local
   redis_data:
+    driver: local
+  seo_platform_data:
     driver: local

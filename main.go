@@ -11,6 +11,7 @@ import (
 	"github.com/abolfazlnorzad/steve/adapter/gateway"
 	"github.com/abolfazlnorzad/steve/adapter/mellipayamak"
 	redisadapter "github.com/abolfazlnorzad/steve/adapter/redis"
+	seoplatformadapter "github.com/abolfazlnorzad/steve/adapter/seoplatform"
 	liarastorage "github.com/abolfazlnorzad/steve/adapter/storage/liara"
 	"github.com/abolfazlnorzad/steve/adapter/telegrambot"
 	"github.com/abolfazlnorzad/steve/config"
@@ -163,6 +164,17 @@ import (
 
 func main() {
 	cfg := config.C()
+	if len(os.Args) > 1 && os.Args[1] == "seo-register" {
+		code := ""
+		if len(os.Args) > 2 {
+			code = os.Args[2]
+		}
+		if err := seoplatformadapter.Register(context.Background(), cfg.SeoPlatform, code, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	mp := mellipayamak.New(cfg.MelliPayamak)
 	adminTelegramBot := telegrambot.NewAdmin(cfg.TelegramBot)
 	developerTelegramBot := telegrambot.NewDeveloper(cfg.TelegramBot)
@@ -401,6 +413,14 @@ func main() {
 	orderScheduler := orderscheduler.New(cfg.OrderScheduler, orderBackofficeSvc)
 	cartScheduler := cartscheduler.New(cfg.CartScheduler, cartBackofficeSvc)
 	birthdayScheduler := birthdayscheduler.New(cfg.BirthdayScheduler, birthdaySvc)
+
+	if cfg.SeoPlatform.Enabled {
+		seoPlatform, err := seoplatformadapter.New(cfg.SeoPlatform, mongoRepo.Connection(), redisRepo.Client())
+		if err != nil {
+			panic("seo platform: " + err.Error())
+		}
+		seoplatformadapter.Mount(server.Router, seoPlatform)
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
