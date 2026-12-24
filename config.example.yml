@@ -124,5 +124,6 @@ seo_platform:
   enabled: false
   platform_url: "https://seo.stevemobile.com"
   site_url: "https://stevemobile.com"
+  admin_url: "https://backoffice.stevemobile.com" # edit links of article drafts
   public_base_url: "https://api.stevemobile.com"
   storage_path: "/root/data/seo-platform.json" # keep on a persistent volume

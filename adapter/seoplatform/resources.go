@@ -1,8 +1,9 @@
 // Package seoplatform connects Steve to the SEO platform (seo.stevemobile.com) through Integration Protocol v1.
 //
 // The platform reads published products, articles and categories, and, after a person approves a change in the
-// platform, may set a product's or category's SEO title and SEO description, or an article's meta description.
-// Nothing else is writable: names, slugs, bodies, prices and anything about customers stay out of reach.
+// platform, may set a product's or category's SEO title and SEO description, an article's meta description, or the
+// body of a product or an article. It can also leave an unpublished article draft in the backoffice (drafts.go).
+// Nothing else is writable: names, slugs, prices, publishing and anything about customers stay out of reach.
 package seoplatform
 
 import (
@@ -15,7 +16,6 @@ import (
 	"net/url"
 	"strings"
 	"time"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/abolfazlnorzad/steve/entity"
@@ -29,7 +29,10 @@ import (
 const (
 	maxTitle = 120
 	maxMeta  = 320
+	maxBody  = 500_000
 )
+
+const bodyField = "body_html"
 
 // kind describes one resource type: its collection, its storefront path and which bson keys hold each field.
 type kind struct {
@@ -46,7 +49,7 @@ type kind struct {
 var kinds = map[seo.ResourceType]kind{
 	seo.Product: {
 		collection: "products", path: "/product/", title: "seo_title", meta: "seo_description", h1: "name", body: "description",
-		writable: map[string]string{"title": "seo_title", "meta_description": "seo_description"},
+		writable: map[string]string{"title": "seo_title", "meta_description": "seo_description", bodyField: "description"},
 		extra: bson.M{"$or": bson.A{
 			bson.M{"sales_channels": bson.M{"$exists": false}},
 			bson.M{"sales_channels": bson.M{"$size": 0}},
@@ -55,12 +58,13 @@ var kinds = map[seo.ResourceType]kind{
 	},
 	seo.Category: {
 		collection: "categories", path: "/product/category/", title: "seo_title", meta: "seo_description", h1: "name", body: "description",
+		// the storefront shows a category's description as plain text, so HTML must not be written there
 		writable: map[string]string{"title": "seo_title", "meta_description": "seo_description"},
 	},
 	seo.Article: {
-		// An article's title is also its heading and its name in every list, so only the meta description is writable.
+		// An article's title is also its heading and its name in every list, so the title is not writable.
 		collection: "articles", path: "/blog/", title: "title", meta: "meta_description", h1: "title", body: "body",
-		writable: map[string]string{"meta_description": "meta_description"},
+		writable: map[string]string{"meta_description": "meta_description", bodyField: "body"},
 		extra:    bson.M{"is_published": true},
 	},
 }
@@ -68,16 +72,18 @@ var kinds = map[seo.ResourceType]kind{
 // ResourceTypes are the types Steve exposes.
 var ResourceTypes = []seo.ResourceType{seo.Product, seo.Article, seo.Category}
 
-// Resources implements seo.Resources, seo.Updater and seo.FieldPolicy over Steve's Mongo database.
+// Resources implements seo.Resources, seo.Updater, seo.FieldPolicy and seo.Drafter over Steve's Mongo database.
 type Resources struct {
-	db      *mongo.Database
-	siteURL string
-	now     func() time.Time
+	db       *mongo.Database
+	siteURL  string
+	adminURL string
+	now      func() time.Time
 }
 
-// NewResources reads from db; siteURL is the storefront origin, e.g. https://stevemobile.com.
-func NewResources(db *mongo.Database, siteURL string) *Resources {
-	return &Resources{db: db, siteURL: strings.TrimRight(siteURL, "/"), now: time.Now}
+// NewResources reads from db; siteURL is the storefront origin, e.g. https://stevemobile.com, and adminURL the
+// backoffice origin ("" = drafts get no edit link).
+func NewResources(db *mongo.Database, siteURL, adminURL string) *Resources {
+	return &Resources{db: db, siteURL: strings.TrimRight(siteURL, "/"), adminURL: strings.TrimRight(adminURL, "/"), now: time.Now}
 }
 
 // doc holds the fields read from any of the three collections.
@@ -237,6 +243,13 @@ func (r *Resources) CheckChange(t seo.ResourceType, fields seo.ChangeFields) err
 		if _, ok := k.writable[name]; !ok {
 			return fmt.Errorf("%s on %s: %w", name, t, seo.ErrUnsupported)
 		}
+		if name == bodyField {
+			// a page's text is replaced, never emptied; Update also refuses new scripts and embeds
+			if v == nil || strings.TrimSpace(*v) == "" || !utf8.ValidString(*v) || len(*v) > maxBody {
+				return fmt.Errorf("%s: %w", name, seo.ErrInvalid)
+			}
+			continue
+		}
 		if v == nil {
 			continue
 		}
@@ -244,13 +257,8 @@ func (r *Resources) CheckChange(t seo.ResourceType, fields seo.ChangeFields) err
 		if name == "title" {
 			limit = maxTitle
 		}
-		if !utf8.ValidString(*v) || utf8.RuneCountInString(*v) > limit {
+		if !plainText(*v, limit) {
 			return fmt.Errorf("%s: %w", name, seo.ErrInvalid)
-		}
-		for _, c := range *v {
-			if unicode.IsControl(c) {
-				return fmt.Errorf("%s: %w", name, seo.ErrInvalid)
-			}
 		}
 	}
 	return nil
@@ -272,6 +280,9 @@ func (r *Resources) Update(ctx context.Context, t seo.ResourceType, id string, f
 	}
 	if r.resource(t, k, d).Version != baseVersion {
 		return "", seo.ErrConflict
+	}
+	if v := fields[bodyField]; v != nil && addsActive(d.str(k.body), *v) {
+		return "", fmt.Errorf("%s adds a script, an embed or an event handler: %w", bodyField, seo.ErrInvalid)
 	}
 	match := bson.M{"_id": id}
 	set := bson.M{"updated_at": r.now()}

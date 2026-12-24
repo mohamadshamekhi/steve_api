@@ -76,6 +76,7 @@ func Default() Config {
 			Enabled:       false,
 			PlatformURL:   "https://seo.stevemobile.com",
 			SiteURL:       "https://stevemobile.com",
+			AdminURL:      "https://backoffice.stevemobile.com",
 			PublicBaseURL: "https://api.stevemobile.com",
 			StoragePath:   "/root/data/seo-platform.json",
 		},

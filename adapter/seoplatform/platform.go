@@ -21,6 +21,8 @@ type Config struct {
 	PlatformURL string `koanf:"platform_url"`
 	// SiteURL is the storefront origin used for page addresses, e.g. https://stevemobile.com.
 	SiteURL string `koanf:"site_url"`
+	// AdminURL is the backoffice origin used for a draft's edit link, e.g. https://backoffice.stevemobile.com.
+	AdminURL string `koanf:"admin_url"`
 	// PublicBaseURL is where the platform reaches this API, e.g. https://api.stevemobile.com.
 	PublicBaseURL string `koanf:"public_base_url"`
 	// StoragePath keeps the registration (site id, key id, platform public key). Put it on a persistent volume.
@@ -28,7 +30,7 @@ type Config struct {
 }
 
 // Capabilities Steve allows. The platform cannot use anything else, whatever it is granted.
-var Capabilities = []seo.Capability{seo.ReadPages, seo.ReadContent, seo.UpdateMetadata}
+var Capabilities = []seo.Capability{seo.ReadPages, seo.ReadContent, seo.UpdateMetadata, seo.UpdateContent, seo.CreateDraft}
 
 // redisNonces shares seen nonces between instances and across restarts.
 type redisNonces struct{ c *redis.Client }
@@ -50,7 +52,7 @@ func New(cfg Config, db *mongo.Database, rdb *redis.Client) (*seo.Platform, erro
 		PlatformURL:   cfg.PlatformURL,
 		Storage:       seo.FileStorage(cfg.StoragePath),
 		Capabilities:  Capabilities,
-		Resources:     NewResources(db, cfg.SiteURL),
+		Resources:     NewResources(db, cfg.SiteURL, cfg.AdminURL),
 		ResourceTypes: ResourceTypes,
 	}
 	if rdb != nil {

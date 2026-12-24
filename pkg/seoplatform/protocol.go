@@ -8,7 +8,7 @@ const (
 	ProtocolVersion = "v1"
 	MountPath       = "/.well-known/seo-platform/v1"
 	SDKName         = "seo-platform/sdk-go"
-	SDKVersion      = "1.2.0"
+	SDKVersion      = "1.3.0"
 	MaxSkew         = 300 * time.Second
 	NonceTTL        = 10 * time.Minute
 	maxBody         = 2 << 20
@@ -134,6 +134,24 @@ type ChangeResult struct {
 	NewVersion      *string      `json:"new_version"`
 	Before          ChangeFields `json:"before"`
 	After           ChangeFields `json:"after"`
+}
+
+// Draft is an unpublished piece of content a person sent from the platform. BodyHTML holds only
+// h2, h3, p, ul, ol, li, strong and a; sanitize it anyway.
+type Draft struct {
+	Type            ResourceType `json:"type"`
+	Title           string       `json:"title"`
+	MetaDescription *string      `json:"meta_description"`
+	H1              *string      `json:"h1"`
+	BodyHTML        string       `json:"body_html"`
+}
+
+// DraftResult is what the site stored. EditURL is the draft's address in the site's admin, if it has one.
+type DraftResult struct {
+	ID      string       `json:"id"`
+	Type    ResourceType `json:"type"`
+	Status  string       `json:"status"`
+	EditURL *string      `json:"edit_url"`
 }
 
 type Limits struct {

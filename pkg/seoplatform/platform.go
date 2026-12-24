@@ -61,6 +61,12 @@ type Updater interface {
 	Update(ctx context.Context, t ResourceType, id string, fields ChangeFields, baseVersion string) (newVersion string, err error)
 }
 
+// Drafter is optional: implement it on your Resources to take unpublished drafts; without it the site answers 501.
+// Never publish it. Store idempotencyKey with the draft and return the same draft when the key comes again.
+type Drafter interface {
+	CreateDraft(ctx context.Context, d Draft, idempotencyKey string) (id string, editURL *string, err error)
+}
+
 type Options struct {
 	// PlatformURL, e.g. https://seo.stevemobile.com (http only for localhost).
 	PlatformURL string
@@ -246,6 +252,10 @@ func (p *Platform) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		m := reOne.FindStringSubmatch(sub)
 		p.getOne(w, r, ResourceType(m[1]), m[2])
+	case r.Method == http.MethodPost && sub == "/drafts":
+		if capOK(CreateDraft) {
+			p.draft(w, r, v, body)
+		}
 	case r.Method == http.MethodPost && reChanges.MatchString(sub):
 		m := reChanges.FindStringSubmatch(sub)
 		p.change(w, r, v, ResourceType(m[1]), m[2], body)
@@ -280,6 +290,39 @@ func (p *Platform) getOne(w http.ResponseWriter, r *http.Request, t ResourceType
 		return
 	}
 	writeJSON(w, 200, res)
+}
+
+func (p *Platform) draft(w http.ResponseWriter, r *http.Request, v verified, body []byte) {
+	dr, ok := p.o.Resources.(Drafter)
+	if !ok {
+		fail(w, 501, "not_implemented", "this site does not take drafts")
+		return
+	}
+	var d Draft
+	if err := json.Unmarshal(body, &d); err != nil || v.idempotency == "" || strings.TrimSpace(d.Title) == "" || strings.TrimSpace(d.BodyHTML) == "" {
+		fail(w, 400, "bad_request", "invalid draft")
+		return
+	}
+	if !p.types[d.Type] {
+		fail(w, 400, "bad_request", "unknown resource type")
+		return
+	}
+	if hit, ok := p.done.get(v.idempotency); ok {
+		writeJSON(w, 200, hit)
+		return
+	}
+	id, edit, err := dr.CreateDraft(r.Context(), d, v.idempotency)
+	if err != nil {
+		siteErr(w, err)
+		return
+	}
+	if id == "" {
+		fail(w, 500, "bad_request", "the site did not store a draft")
+		return
+	}
+	out := DraftResult{ID: id, Type: d.Type, Status: "draft", EditURL: edit}
+	p.done.set(v.idempotency, out)
+	writeJSON(w, 200, out)
 }
 
 func (p *Platform) change(w http.ResponseWriter, r *http.Request, v verified, t ResourceType, rawID string, body []byte) {
@@ -424,22 +467,22 @@ type idemCache struct {
 }
 type idemEntry struct {
 	at  time.Time
-	out ChangeResult
+	out any
 }
 
 func newIdemCache() *idemCache { return &idemCache{m: map[string]idemEntry{}} }
 
-func (c *idemCache) get(k string) (ChangeResult, bool) {
+func (c *idemCache) get(k string) (any, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	e, ok := c.m[k]
 	if !ok || time.Since(e.at) > 24*time.Hour {
-		return ChangeResult{}, false
+		return nil, false
 	}
 	return e.out, true
 }
 
-func (c *idemCache) set(k string, out ChangeResult) {
+func (c *idemCache) set(k string, out any) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if _, ok := c.m[k]; !ok {

@@ -101,7 +101,7 @@ func setup(t *testing.T) *signer {
 	s := &signer{priv: priv, pub: base64.RawURLEncoding.EncodeToString(der), kid: base64.RawURLEncoding.EncodeToString(sum[:])[:16], t: t, dbForTest: db}
 	st := seo.MemoryStorage()
 	_ = st.Save(seo.Registration{SiteID: "site-1", KeyID: s.kid, PlatformPublicKey: s.pub})
-	p, err := seo.New(seo.Options{PlatformURL: "https://seo.stevemobile.com", Storage: st, Capabilities: Capabilities, Resources: NewResources(db, "https://stevemobile.com"), ResourceTypes: ResourceTypes})
+	p, err := seo.New(seo.Options{PlatformURL: "https://seo.stevemobile.com", Storage: st, Capabilities: Capabilities, Resources: NewResources(db, "https://stevemobile.com", "https://admin.stevemobile.test/"), ResourceTypes: ResourceTypes})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,8 +166,8 @@ func TestSteveResources(t *testing.T) {
 	if code, m = s.do("POST", "/resources/product/P1/changes", "update_metadata", change(true, v1, "title", str(strings.Repeat("ب", 121))), ""); code != 422 || errCode(m) != "invalid_value" {
 		t.Fatalf("long title: %d %v", code, m)
 	}
-	if code, m = s.do("POST", "/resources/product/P1/changes", "update_content", change(true, v1, "body_html", str("<p>x</p>")), ""); code != 403 {
-		t.Fatalf("update_content must not be allowed: %d %v", code, m)
+	if code, m = s.do("POST", "/resources/product/P1/changes", "manage_robots", change(true, v1, "robots", str("noindex")), ""); code != 403 {
+		t.Fatalf("manage_robots must not be allowed: %d %v", code, m)
 	}
 
 	// Dry run, then the change, idempotent per key.
