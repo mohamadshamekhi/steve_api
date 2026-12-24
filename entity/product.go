@@ -93,6 +93,10 @@ type Product struct {
 	CompetitorMaxPrice    uint64     `bson:"competitor_max_price,omitempty"`
 	CompetitorOffersCount uint       `bson:"competitor_offers_count,omitempty"`
 	CompetitorCheckedAt   *time.Time `bson:"competitor_checked_at,omitempty"`
+	// Written by the SEO platform (adapter/seoplatform): extra schema.org JSON-LD for the page, and whether the page
+	// is left out of sitemap.xml.
+	SeoSchema       string `bson:"seo_schema,omitempty"`
+	SitemapExcluded bool   `bson:"sitemap_excluded,omitempty"`
 }
 type ProductGallery struct {
 	MediaID   string `bson:"media_id" json:"media_id"`

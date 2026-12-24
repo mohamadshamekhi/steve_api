@@ -94,6 +94,7 @@ func (s StorefrontService) GetProduct(ctx context.Context, req productparam.Stor
 		SeoTitle:       p.SeoTitle,
 		SeoDescription: p.SeoDescription,
 		FocusKeyword:   p.FocusKeyword,
+		SeoSchema:      p.SeoSchema,
 		FAQ:            p.FAQ,
 	}
 
@@ -209,6 +210,7 @@ func (s StorefrontService) GetProductBySlug(ctx context.Context, req productpara
 		SeoTitle:       p.SeoTitle,
 		SeoDescription: p.SeoDescription,
 		FocusKeyword:   p.FocusKeyword,
+		SeoSchema:      p.SeoSchema,
 		FAQ:            p.FAQ,
 	}
 

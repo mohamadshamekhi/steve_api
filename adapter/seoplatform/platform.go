@@ -17,7 +17,7 @@ import (
 type Config struct {
 	// Enabled mounts the protocol under /.well-known/seo-platform/v1. Off by default.
 	Enabled bool `koanf:"enabled"`
-	// PlatformURL is the SEO platform, e.g. https://seo.stevemobile.com.
+	// PlatformURL is the SEO platform, e.g. https://uni.stevemobile.com.
 	PlatformURL string `koanf:"platform_url"`
 	// SiteURL is the storefront origin used for page addresses, e.g. https://stevemobile.com.
 	SiteURL string `koanf:"site_url"`
@@ -30,7 +30,8 @@ type Config struct {
 }
 
 // Capabilities Steve allows. The platform cannot use anything else, whatever it is granted.
-var Capabilities = []seo.Capability{seo.ReadPages, seo.ReadContent, seo.UpdateMetadata, seo.UpdateContent, seo.CreateDraft}
+var Capabilities = []seo.Capability{seo.ReadPages, seo.ReadContent, seo.UpdateMetadata, seo.UpdateContent, seo.CreateDraft,
+	seo.ManageSchema, seo.ManageRedirects, seo.ManageSitemap, seo.PublishContent}
 
 // redisNonces shares seen nonces between instances and across restarts.
 type redisNonces struct{ c *redis.Client }

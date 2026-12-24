@@ -54,5 +54,6 @@ type StorefrontProductInfo struct {
 	SeoTitle       string              `json:"seo_title,omitempty"`
 	SeoDescription string              `json:"seo_description,omitempty"`
 	FocusKeyword   string              `json:"focus_keyword,omitempty"`
+	SeoSchema      string              `json:"seo_schema,omitempty"`
 	FAQ            []entity.ProductFAQ `json:"faq,omitempty"`
 }

@@ -96,6 +96,7 @@ func (s StorefrontService) GetSingleStorefrontArticle(ctx context.Context, req a
 		ViewCount:       article.ViewCount,
 		CreatedAt:       article.CreatedAt,
 		UpdatedAt:       article.UpdatedAt,
+		SeoSchema:       article.SeoSchema,
 	}
 	a.ViewCount += s.registerView(ctx, article.ID, req.VisitorID)
 	return articleparam.GetStorefrontArticleResponse{
@@ -143,6 +144,7 @@ func (s StorefrontService) GetSingleBySlugStorefrontArticle(ctx context.Context,
 		ViewCount:       article.ViewCount,
 		CreatedAt:       article.CreatedAt,
 		UpdatedAt:       article.UpdatedAt,
+		SeoSchema:       article.SeoSchema,
 	}
 	a.ViewCount += s.registerView(ctx, article.ID, req.VisitorID)
 	return articleparam.GetBySlugStorefrontArticleResponse{
@@ -196,6 +198,7 @@ func (s StorefrontService) GetAllStorefrontArticles(ctx context.Context, req art
 			ViewCount:       a.ViewCount,
 			CreatedAt:       a.CreatedAt,
 			UpdatedAt:       a.UpdatedAt,
+			SitemapExcluded: a.SitemapExcluded,
 		})
 	}
 

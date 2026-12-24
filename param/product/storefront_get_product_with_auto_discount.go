@@ -27,7 +27,8 @@ type StorefrontProductList struct {
 	Variant        []StorefrontVariant     `json:"variant" bson:"variant"`
 	Specifications []Specification         `json:"specifications,omitempty"`
 	// pointer so the other lists sharing this struct don't emit a zero date
-	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+	UpdatedAt       *time.Time `json:"updated_at,omitempty"`
+	SitemapExcluded bool       `json:"sitemap_excluded,omitempty"`
 }
 
 type GetProductWithSpecialCategoryRequest struct {

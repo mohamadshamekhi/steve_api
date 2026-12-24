@@ -1,9 +1,11 @@
-// Package seoplatform connects Steve to the SEO platform (seo.stevemobile.com) through Integration Protocol v1.
+// Package seoplatform connects Steve to the SEO platform (uni.stevemobile.com) through Integration Protocol v1.
 //
 // The platform reads published products, articles and categories, and, after a person approves a change in the
 // platform, may set a product's or category's SEO title and SEO description, an article's meta description, or the
-// body of a product or an article. It can also leave an unpublished article draft in the backoffice (drafts.go).
-// Nothing else is writable: names, slugs, prices, publishing and anything about customers stay out of reach.
+// body of a product or an article. On all three it may set extra structured data, a permanent redirect and whether
+// the page is in sitemap.xml (page.go), and it may publish or unpublish an article. It can also leave an unpublished
+// article draft in the backoffice (drafts.go). Nothing else is writable: names, slugs, prices, publishing a product
+// and anything about customers stay out of reach.
 package seoplatform
 
 import (
@@ -43,7 +45,8 @@ type kind struct {
 	h1         string
 	body       string
 	writable   map[string]string // protocol field -> bson key the platform may set
-	extra      bson.M            // published-only conditions besides the shared ones
+	extra      bson.M            // conditions besides the shared ones
+	publish    bool              // the platform may read drafts by id, publish and unpublish
 }
 
 var kinds = map[seo.ResourceType]kind{
@@ -65,7 +68,9 @@ var kinds = map[seo.ResourceType]kind{
 		// An article's title is also its heading and its name in every list, so the title is not writable.
 		collection: "articles", path: "/blog/", title: "title", meta: "meta_description", h1: "title", body: "body",
 		writable: map[string]string{"meta_description": "meta_description", bodyField: "body"},
-		extra:    bson.M{"is_published": true},
+		// Only here: publishing a product puts it on sale, which has its own checks in the backoffice, and the
+		// storefront still answers an unpublished product's address.
+		publish: true,
 	},
 }
 
@@ -92,9 +97,19 @@ type doc struct {
 	Slug      string    `bson:"slug"`
 	UpdatedAt time.Time `bson:"updated_at"`
 	raw       bson.M
+	redirect  *entity.Redirect
 }
 
+// published matches the pages the storefront shows; existing also matches drafts the platform may publish.
 func (r *Resources) published(k kind, more bson.M) bson.M {
+	f := r.existing(k, more)
+	if k.publish {
+		f["$and"] = append(f["$and"].(bson.A), bson.M{publishedKey: true})
+	}
+	return f
+}
+
+func (r *Resources) existing(k kind, more bson.M) bson.M {
 	conds := bson.A{
 		bson.M{"$or": bson.A{bson.M{"deleted_at": bson.M{"$exists": false}}, bson.M{"deleted_at": nil}, bson.M{"deleted_at": time.Time{}}}},
 	}
@@ -111,7 +126,7 @@ func (r *Resources) published(k kind, more bson.M) bson.M {
 }
 
 func (k kind) projection() bson.M {
-	p := bson.M{"_id": 1, "slug": 1, "updated_at": 1}
+	p := bson.M{"_id": 1, "slug": 1, "updated_at": 1, schemaKey: 1, excludedKey: 1, publishedKey: 1, coverKey: 1}
 	for _, f := range []string{k.title, k.meta, k.h1, k.body, "name"} {
 		if f != "" {
 			p[f] = 1
@@ -142,6 +157,11 @@ func (d *doc) str(key string) string {
 	return s
 }
 
+func (d *doc) flag(key string) bool {
+	b, _ := d.raw[key].(bool)
+	return b
+}
+
 func ptr(s string) *string {
 	if strings.TrimSpace(s) == "" {
 		return nil
@@ -165,7 +185,13 @@ func (r *Resources) summary(t seo.ResourceType, k kind, d *doc) seo.ResourceSumm
 func (r *Resources) resource(t seo.ResourceType, k kind, d *doc) *seo.Resource {
 	f := seo.Fields{
 		Title: ptr(d.str(k.title)), MetaDescription: ptr(d.str(k.meta)), H1: ptr(d.str(k.h1)), BodyHTML: ptr(d.str(k.body)),
-		Status: "published",
+		Status: published, SchemaJSONLD: ptr(d.str(schemaKey)), RedirectTo: d.redirectTo(), Sitemap: ptr(include),
+	}
+	if d.flag(excludedKey) {
+		f.Sitemap = ptr(exclude)
+	}
+	if k.publish && !d.flag(publishedKey) {
+		f.Status = draft
 	}
 	return &seo.Resource{ResourceSummary: r.summary(t, k, d), Version: version(f), Fields: f}
 }
@@ -173,7 +199,12 @@ func (r *Resources) resource(t seo.ResourceType, k kind, d *doc) *seo.Resource {
 // version changes whenever a field the platform reads changes, and only then: stock and price edits also move
 // updated_at, and must not make an approved SEO change fail as a conflict.
 func version(f seo.Fields) string {
-	b, _ := json.Marshal([]*string{f.Title, f.MetaDescription, f.H1, f.BodyHTML})
+	read := []*string{f.Title, f.MetaDescription, f.H1, f.BodyHTML}
+	// only when set, so pages without them keep the version that waiting approvals were made against
+	if f.SchemaJSONLD != nil || f.RedirectTo != nil || *f.Sitemap != include || f.Status != published {
+		read = append(read, f.SchemaJSONLD, f.RedirectTo, f.Sitemap, &f.Status)
+	}
+	b, _ := json.Marshal(read)
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:16])
 }
@@ -211,14 +242,19 @@ func (r *Resources) List(ctx context.Context, t seo.ResourceType, cursor string,
 }
 
 func (r *Resources) load(ctx context.Context, k kind, id string) (*doc, error) {
-	res := r.db.Collection(k.collection).FindOne(ctx, r.published(k, bson.M{"_id": id}), options.FindOne().SetProjection(k.projection()))
+	res := r.db.Collection(k.collection).FindOne(ctx, r.existing(k, bson.M{"_id": id}), options.FindOne().SetProjection(k.projection()))
 	if errors.Is(res.Err(), mongo.ErrNoDocuments) {
 		return nil, nil
 	}
 	if res.Err() != nil {
 		return nil, res.Err()
 	}
-	return decode(res)
+	d, err := decode(res)
+	if err != nil {
+		return nil, err
+	}
+	d.redirect, err = r.findRedirect(ctx, k.pagePath(d.Slug))
+	return d, err
 }
 
 func (r *Resources) Get(ctx context.Context, t seo.ResourceType, id string) (*seo.Resource, error) {
@@ -240,6 +276,15 @@ func (r *Resources) CheckChange(t seo.ResourceType, fields seo.ChangeFields) err
 		return seo.ErrUnsupported
 	}
 	for name, v := range fields {
+		if pageFields[name] {
+			if err := checkPageField(t, name, v); err != nil {
+				return err
+			}
+			continue
+		}
+		if name == statusField && k.publish {
+			continue
+		}
 		if _, ok := k.writable[name]; !ok {
 			return fmt.Errorf("%s on %s: %w", name, t, seo.ErrUnsupported)
 		}
@@ -284,11 +329,35 @@ func (r *Resources) Update(ctx context.Context, t seo.ResourceType, id string, f
 	if v := fields[bodyField]; v != nil && addsActive(d.str(k.body), *v) {
 		return "", fmt.Errorf("%s adds a script, an embed or an event handler: %w", bodyField, seo.ErrInvalid)
 	}
+	if v, ok := fields[redirectField]; ok {
+		if len(fields) > 1 {
+			return "", invalid(redirectField, "must be changed on its own") // stored apart from the page
+		}
+		if err := r.updateRedirect(ctx, k, d, v); err != nil {
+			return "", err
+		}
+		return r.resource(t, k, d).Version, nil
+	}
 	match := bson.M{"_id": id}
 	set := bson.M{"updated_at": r.now()}
 	unset := bson.M{}
 	for name, v := range fields {
+		if name == sitemapField || name == statusField {
+			key, on := excludedKey, v != nil && *v == exclude
+			if name == statusField {
+				key, on = publishedKey, v != nil && *v == published
+				if on && d.str(coverKey) == "" {
+					return "", invalid(name, "needs a cover image first") // the backoffice requires one too
+				}
+			}
+			match[key] = bson.M{"$ne": !d.flag(key)}
+			set[key], d.raw[key] = on, on
+			continue
+		}
 		key := k.writable[name]
+		if name == schemaField {
+			key = schemaKey
+		}
 		if old := d.str(key); old == "" {
 			match[key] = bson.M{"$in": bson.A{nil, ""}}
 		} else {
@@ -306,7 +375,7 @@ func (r *Resources) Update(ctx context.Context, t seo.ResourceType, id string, f
 	if len(unset) > 0 {
 		upd["$unset"] = unset
 	}
-	res, err := r.db.Collection(k.collection).UpdateOne(ctx, r.published(k, match), upd)
+	res, err := r.db.Collection(k.collection).UpdateOne(ctx, r.existing(k, match), upd)
 	if err != nil {
 		return "", err
 	}

@@ -21,6 +21,10 @@ type Category struct {
 	CreatedAt      time.Time  `bson:"created_at"`
 	UpdatedAt      time.Time  `bson:"updated_at"`
 	DeletedAt      time.Time  `bson:"deleted_at,omitempty"`
+	// Written by the SEO platform (adapter/seoplatform): extra schema.org JSON-LD for the page, and whether the page
+	// is left out of sitemap.xml.
+	SeoSchema       string `bson:"seo_schema,omitempty"`
+	SitemapExcluded bool   `bson:"sitemap_excluded,omitempty"`
 }
 
 type Ancestor struct {

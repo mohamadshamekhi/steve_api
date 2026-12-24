@@ -29,6 +29,7 @@ type StorefrontArticle struct {
 	ViewCount       int64     `json:"view_count"`
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
+	SitemapExcluded bool      `json:"sitemap_excluded,omitempty"`
 }
 
 type StorefrontArticleDetail struct {
@@ -46,4 +47,5 @@ type StorefrontArticleDetail struct {
 	ViewCount       int64     `json:"view_count"`
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
+	SeoSchema       string    `json:"seo_schema,omitempty"`
 }

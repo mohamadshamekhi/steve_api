@@ -206,8 +206,11 @@ func TestCreateDraft(t *testing.T) {
 		t.Fatalf("same title: %s %v", got, err)
 	}
 
-	// A draft is not one of the site's pages, for the platform either.
-	if code, _ = s.do("GET", "/resources/article/"+id, "read_content", "", ""); code != 404 {
-		t.Fatalf("draft readable: %d", code)
+	// The platform can read its draft by id (to publish it), but it is not one of the site's listed pages.
+	if code, m = s.do("GET", "/resources/article/"+id, "read_content", "", ""); code != 200 || m["fields"].(map[string]any)["status"] != "draft" {
+		t.Fatalf("draft: %d %v", code, m)
+	}
+	if _, m = s.do("GET", "/resources?type=article", "read_pages", "", ""); len(m["items"].([]any)) != 1 {
+		t.Fatalf("drafts are listed: %v", m)
 	}
 }

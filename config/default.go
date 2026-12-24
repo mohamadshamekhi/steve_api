@@ -74,7 +74,7 @@ func Default() Config {
 		},
 		SeoPlatform: seoplatformadapter.Config{
 			Enabled:       false,
-			PlatformURL:   "https://seo.stevemobile.com",
+			PlatformURL:   "https://uni.stevemobile.com",
 			SiteURL:       "https://stevemobile.com",
 			AdminURL:      "https://backoffice.stevemobile.com",
 			PublicBaseURL: "https://api.stevemobile.com",

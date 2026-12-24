@@ -74,18 +74,19 @@ func (s StorefrontService) GetFilteredProduct(ctx context.Context, req productpa
 			}
 			// we don't need mutex because every goroutine write on spsefic index
 			list[index] = productparam.StorefrontProductList{
-				ID:             product.ID,
-				Name:           product.Name,
-				ENTitle:        product.ENTitle,
-				Slug:           product.Slug,
-				Gallery:        product.Gallery,
-				IsPublished:    product.IsPublished,
-				IsSecondHand:   product.IsSecondHand,
-				Discount:       res.DiscountMap[product.ID],
-				Variant:        productparam.ToStorefrontVariants(product.Variants),
-				Rating:         product.Rating,
-				Specifications: specs,
-				UpdatedAt:      updatedAt,
+				ID:              product.ID,
+				Name:            product.Name,
+				ENTitle:         product.ENTitle,
+				Slug:            product.Slug,
+				Gallery:         product.Gallery,
+				IsPublished:     product.IsPublished,
+				IsSecondHand:    product.IsSecondHand,
+				Discount:        res.DiscountMap[product.ID],
+				Variant:         productparam.ToStorefrontVariants(product.Variants),
+				Rating:          product.Rating,
+				Specifications:  specs,
+				UpdatedAt:       updatedAt,
+				SitemapExcluded: product.SitemapExcluded,
 			}
 			return nil
 		})

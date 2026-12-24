@@ -8,7 +8,7 @@ const (
 	ProtocolVersion = "v1"
 	MountPath       = "/.well-known/seo-platform/v1"
 	SDKName         = "seo-platform/sdk-go"
-	SDKVersion      = "1.3.0"
+	SDKVersion      = "1.4.0"
 	MaxSkew         = 300 * time.Second
 	NonceTTL        = 10 * time.Minute
 	maxBody         = 2 << 20
@@ -58,6 +58,7 @@ var ResourceTypes = []ResourceType{Page, Product, Article, Category}
 var FieldCapability = map[string]Capability{
 	"title": UpdateMetadata, "meta_description": UpdateMetadata, "h1": UpdateMetadata,
 	"body_html": UpdateContent, "canonical": ManageRobots, "robots": ManageRobots,
+	"schema_jsonld": ManageSchema, "redirect_to": ManageRedirects, "sitemap": ManageSitemap, "status": PublishContent,
 }
 
 const (
@@ -92,6 +93,10 @@ type Fields struct {
 	Canonical       *string `json:"canonical"`
 	Robots          *string `json:"robots"`
 	Status          string  `json:"status"` // published | draft | archived
+	// Added in protocol v1.1. A site that does not keep them leaves them nil (unknown).
+	SchemaJSONLD *string `json:"schema_jsonld"` // schema.org JSON-LD printed on the page
+	RedirectTo   *string `json:"redirect_to"`   // permanent redirect of this page's address, or nil
+	Sitemap      *string `json:"sitemap"`       // "include" | "exclude"
 }
 
 func (f Fields) get(name string) *string {
@@ -108,6 +113,15 @@ func (f Fields) get(name string) *string {
 		return f.Canonical
 	case "robots":
 		return f.Robots
+	case "schema_jsonld":
+		return f.SchemaJSONLD
+	case "redirect_to":
+		return f.RedirectTo
+	case "sitemap":
+		return f.Sitemap
+	case "status":
+		s := f.Status
+		return &s
 	}
 	return nil
 }

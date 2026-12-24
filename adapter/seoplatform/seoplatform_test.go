@@ -85,7 +85,7 @@ func setup(t *testing.T) *signer {
 		},
 		"categories": {bson.M{"_id": "C1", "name": "موبایل", "slug": "mobile", "updated_at": old}},
 		"articles": {
-			bson.M{"_id": "A1", "title": "راهنمای خرید", "slug": "guide", "is_published": true, "body": "<p>متن</p>", "meta_description": "خلاصه", "updated_at": old},
+			bson.M{"_id": "A1", "title": "راهنمای خرید", "slug": "guide", "media_id": "M1", "is_published": true, "body": "<p>متن</p>", "meta_description": "خلاصه", "updated_at": old},
 			bson.M{"_id": "A2", "title": "پیش‌نویس", "slug": "wip", "is_published": false, "updated_at": old},
 		},
 	}

@@ -386,6 +386,12 @@ func (p *Platform) change(w http.ResponseWriter, r *http.Request, v verified, t 
 		writeJSON(w, 409, map[string]any{"error": map[string]string{"code": "conflict", "message": "resource changed", "current_version": cur.Version}})
 		return
 	}
+	for k, val := range req.Fields {
+		if err := checkValue(k, val, cur.URL); err != nil {
+			siteErr(w, err)
+			return
+		}
+	}
 	before := ChangeFields{}
 	for k := range req.Fields {
 		before[k] = cur.Fields.get(k)
